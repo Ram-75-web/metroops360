@@ -1,0 +1,298 @@
+<div class="app-layout">
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <span class="nav-icon">🚇</span>
+      <span class="nav-title">MetroOps360</span>
+      <span class="nav-tagline">Operations Dashboard</span>
+    </div>
+
+    <div class="user-profile" *ngIf="currentUser">
+      <div class="user-meta">
+        <span class="username">{{ currentUser.username }}</span>
+        <span class="role-badge" [class.badge-admin]="authService.isAdmin()" [class.badge-operator]="authService.isOperator()">
+          {{ currentUser.role }}
+        </span>
+        <span class="station-badge" *ngIf="currentUser.stationCode">
+          📍 Station: {{ currentUser.stationCode }}
+        </span>
+      </div>
+      <button class="btn btn-logout" (click)="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="main-content">
+    <!-- Alerts -->
+    <div *ngIf="successMessage" class="alert alert-success">
+      ✅ {{ successMessage }}
+    </div>
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      ⚠️ {{ errorMessage }}
+    </div>
+
+    <!-- Filter & Action Card -->
+    <section class="card filter-card">
+      <div class="filter-row">
+        <div class="filter-group flex-2">
+          <label>Search Record Name</label>
+          <input
+            type="text"
+            [(ngModel)]="searchTerm"
+            (keyup.enter)="onSearch()"
+            placeholder="e.g. Platform inspection, track..."
+            class="form-control"
+          />
+        </div>
+
+        <div class="filter-group flex-1">
+          <label>Filter by Station</label>
+          <select [(ngModel)]="selectedStationFilter" (change)="onSearch()" class="form-control">
+            <option value="">All Stations</option>
+            <option *ngFor="let st of stations" [value]="st.stationCode">
+              {{ st.stationName }} ({{ st.stationCode }})
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          <button class="btn btn-primary" (click)="onSearch()">Search</button>
+          <button class="btn btn-secondary" (click)="onResetSearch()">Reset</button>
+          <button class="btn btn-success" (click)="openCreateModal()">+ New Record</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Records Table Card -->
+    <section class="card table-card">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th (click)="onSortChange('id')" class="sortable">
+                ID
+                <span *ngIf="sortBy === 'id'">{{ sortDir === 'asc' ? '▲' : '▼' }}</span>
+              </th>
+              <th (click)="onSortChange('recordName')" class="sortable">
+                Record Name
+                <span *ngIf="sortBy === 'recordName'">{{ sortDir === 'asc' ? '▲' : '▼' }}</span>
+              </th>
+              <th (click)="onSortChange('stationCode')" class="sortable">
+                Station Code
+                <span *ngIf="sortBy === 'stationCode'">{{ sortDir === 'asc' ? '▲' : '▼' }}</span>
+              </th>
+              <th>Station Name</th>
+              <th>Actions (Station Access Policy)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="isLoading">
+              <td colspan="5" class="text-center py-4">
+                <div class="spinner-large"></div>
+                <p>Loading metro operational records...</p>
+              </td>
+            </tr>
+
+            <tr *ngIf="!isLoading && records.length === 0">
+              <td colspan="5" class="text-center py-4 text-muted">
+                No metro records found matching the search criteria.
+              </td>
+            </tr>
+
+            <tr *ngFor="let rec of records">
+              <td class="font-mono">#{{ rec.id }}</td>
+              <td class="font-bold">{{ rec.recordName }}</td>
+              <td>
+                <span class="station-pill">{{ rec.stationCode }}</span>
+              </td>
+              <td>{{ rec.stationName || 'N/A' }}</td>
+              <td class="actions-cell">
+                <!-- If user is authorized to edit -->
+                <button
+                  *ngIf="canEditRecord(rec)"
+                  class="btn btn-sm btn-edit"
+                  (click)="openEditModal(rec)"
+                  title="Update record"
+                >
+                  ✏️ Edit
+                </button>
+
+                <!-- If user is NOT authorized to edit -->
+                <span
+                  *ngIf="!canEditRecord(rec)"
+                  class="lock-pill"
+                  title="Your role can only edit records for your assigned station"
+                >
+                  🔒 Locked
+                </span>
+
+                <!-- If user is authorized to delete -->
+                <button
+                  *ngIf="canDeleteRecord(rec)"
+                  class="btn btn-sm btn-delete"
+                  (click)="openDeleteModal(rec)"
+                  title="Delete record"
+                >
+                  🗑️ Delete
+                </button>
+
+                <!-- If user is NOT authorized to delete -->
+                <span
+                  *ngIf="!canDeleteRecord(rec)"
+                  class="lock-pill"
+                  title="Your role can only delete records for your assigned station"
+                >
+                  🔒 Locked
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Toolbar -->
+      <div class="pagination-toolbar" *ngIf="totalElements > 0">
+        <div class="pagination-info">
+          Showing Page {{ currentPage + 1 }} of {{ totalPages || 1 }} ({{ totalElements }} total records)
+        </div>
+
+        <div class="pagination-controls">
+          <div class="page-size-selector">
+            <label>Per page:</label>
+            <select [ngModel]="pageSize" (ngModelChange)="onPageSizeChange($event)" class="form-control form-control-sm">
+              <option [value]="5">5</option>
+              <option [value]="10">10</option>
+              <option [value]="20">20</option>
+            </select>
+          </div>
+
+          <button
+            class="btn btn-sm btn-outline"
+            [disabled]="currentPage === 0"
+            (click)="onPageChange(currentPage - 1)"
+          >
+            ◀ Previous
+          </button>
+
+          <span class="page-indicator">{{ currentPage + 1 }}</span>
+
+          <button
+            class="btn btn-sm btn-outline"
+            [disabled]="currentPage >= totalPages - 1"
+            (click)="onPageChange(currentPage + 1)"
+          >
+            Next ▶
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Create Record Modal -->
+  <div class="modal-backdrop" *ngIf="showCreateModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Create New Metro Record</h3>
+        <button class="btn-close" (click)="closeCreateModal()">✕</button>
+      </div>
+      <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Record Name <span class="required">*</span></label>
+            <input
+              type="text"
+              formControlName="recordName"
+              placeholder="e.g. Daily Track Maintenance"
+              class="form-control"
+              [class.is-invalid]="createForm.get('recordName')?.touched && createForm.get('recordName')?.invalid"
+            />
+            <div *ngIf="createForm.get('recordName')?.touched && createForm.get('recordName')?.invalid" class="invalid-feedback">
+              Record name must be between 3 and 100 characters.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Station Code <span class="required">*</span></label>
+            <select
+              formControlName="stationCode"
+              class="form-control"
+              [class.is-invalid]="createForm.get('stationCode')?.touched && createForm.get('stationCode')?.invalid"
+            >
+              <option value="">Select Station</option>
+              <option *ngFor="let st of stations" [value]="st.stationCode">
+                {{ st.stationName }} ({{ st.stationCode }})
+              </option>
+            </select>
+            <div *ngIf="createForm.get('stationCode')?.touched && createForm.get('stationCode')?.invalid" class="invalid-feedback">
+              Station code is required.
+            </div>
+            <small *ngIf="authService.isOperator()" class="form-text text-muted">
+              ℹ️ As an Operator, you can only create records for your assigned station ({{ authService.getUserStation() }}).
+            </small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeCreateModal()">Cancel</button>
+          <button type="submit" class="btn btn-success" [disabled]="createForm.invalid">Create Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Record Modal -->
+  <div class="modal-backdrop" *ngIf="showEditModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Edit Metro Record #{{ selectedRecord?.id }}</h3>
+        <button class="btn-close" (click)="closeEditModal()">✕</button>
+      </div>
+      <form [formGroup]="editForm" (ngSubmit)="submitEdit()">
+        <div class="modal-body">
+          <div class="record-context" *ngIf="selectedRecord">
+            <p><strong>Station:</strong> {{ selectedRecord.stationName }} ({{ selectedRecord.stationCode }})</p>
+          </div>
+
+          <div class="form-group">
+            <label>Record Name <span class="required">*</span></label>
+            <input
+              type="text"
+              formControlName="recordName"
+              class="form-control"
+              [class.is-invalid]="editForm.get('recordName')?.touched && editForm.get('recordName')?.invalid"
+            />
+            <div *ngIf="editForm.get('recordName')?.touched && editForm.get('recordName')?.invalid" class="invalid-feedback">
+              Record name must be between 3 and 100 characters.
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" [disabled]="editForm.invalid">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop" *ngIf="showDeleteModal">
+    <div class="modal-dialog modal-danger">
+      <div class="modal-header">
+        <h3>Confirm Permanent Deletion</h3>
+        <button class="btn-close" (click)="closeDeleteModal()">✕</button>
+      </div>
+      <div class="modal-body" *ngIf="selectedRecord">
+        <p>Are you sure you want to delete this operational metro record?</p>
+        <div class="delete-summary">
+          <div><strong>ID:</strong> #{{ selectedRecord.id }}</div>
+          <div><strong>Name:</strong> {{ selectedRecord.recordName }}</div>
+          <div><strong>Station:</strong> {{ selectedRecord.stationName }} ({{ selectedRecord.stationCode }})</div>
+        </div>
+        <p class="warning-text">⚠️ This action will permanently remove the record from PostgreSQL.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeDeleteModal()">Cancel</button>
+        <button type="button" class="btn btn-danger" (click)="confirmDelete()">Yes, Delete Record</button>
+      </div>
+    </div>
+  </div>
+</div>

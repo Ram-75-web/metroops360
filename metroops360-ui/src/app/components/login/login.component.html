@@ -1,0 +1,77 @@
+<div class="login-wrapper">
+  <div class="login-card">
+    <div class="login-header">
+      <div class="logo-icon">🚇</div>
+      <h2>MetroOps360</h2>
+      <p class="subtitle">Operations Management & Access Control</p>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input
+          id="username"
+          type="text"
+          formControlName="username"
+          placeholder="Enter username"
+          class="form-control"
+          [class.is-invalid]="loginForm.get('username')?.touched && loginForm.get('username')?.invalid"
+        />
+        <div *ngIf="loginForm.get('username')?.touched && loginForm.get('username')?.invalid" class="invalid-feedback">
+          Username is required
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="Enter password"
+          class="form-control"
+          [class.is-invalid]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid"
+        />
+        <div *ngIf="loginForm.get('password')?.touched && loginForm.get('password')?.invalid" class="invalid-feedback">
+          Password is required
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="isLoading">
+        <span *ngIf="isLoading" class="spinner"></span>
+        <span *ngIf="!isLoading">Sign In</span>
+      </button>
+    </form>
+
+    <div class="quick-credentials">
+      <p class="quick-title">Quick Dev Login (Click to fill):</p>
+      <div class="quick-buttons">
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="fillQuickCredentials('admin', 'admin123')"
+        >
+          🔑 Admin (All Stations)
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="fillQuickCredentials('operator1', 'operator123')"
+        >
+          📍 Operator (Ameerpet)
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="fillQuickCredentials('operator2', 'operator123')"
+        >
+          📍 Operator (Miyapur)
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

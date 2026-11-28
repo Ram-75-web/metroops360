@@ -1,0 +1,273 @@
+{
+  "info": {
+    "_postman_id": "metroops360-collection-v1",
+    "name": "MetroOps360 REST API Collection",
+    "description": "Comprehensive enterprise test collection for MetroOps360 covering Authentication, Stations, Metro Records, Input Validation, and Station-Level Access Control.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "adminToken", "value": "", "type": "string" },
+    { "key": "operator1Token", "value": "", "type": "string" },
+    { "key": "operator2Token", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Login - Admin (admin / admin123)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.expect(res.token).to.be.a('string');",
+                  "pm.collectionVariables.set('adminToken', res.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Login - Operator 1 (Ameerpet)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.collectionVariables.set('operator1Token', res.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"operator1\",\n  \"password\": \"operator123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Login - Operator 2 (Miyapur)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.collectionVariables.set('operator2Token', res.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"operator2\",\n  \"password\": \"operator123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Users Profile",
+      "item": [
+        {
+          "name": "Get Current User Profile (/api/users/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/me", "host": ["{{baseUrl}}"], "path": ["api", "users", "me"] }
+          }
+        },
+        {
+          "name": "Get All Users - Admin Only (/api/users)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Stations",
+      "item": [
+        {
+          "name": "Get All Stations (/api/stations)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/stations", "host": ["{{baseUrl}}"], "path": ["api", "stations"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Metro Records CRUD & Search",
+      "item": [
+        {
+          "name": "Search & Paginate Records",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/records?page=0&size=10&sortBy=id&sortDir=asc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "records"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" },
+                { "key": "sortBy", "value": "id" },
+                { "key": "sortDir", "value": "asc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter Records by Station (Ameerpet)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/records?stationCode=AMEERPET",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "records"],
+              "query": [{ "key": "stationCode", "value": "AMEERPET" }]
+            }
+          }
+        },
+        {
+          "name": "Create Record - Admin (Any Station)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recordName\": \"Emergency brake test\",\n  \"stationCode\": \"AMEERPET\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/records", "host": ["{{baseUrl}}"], "path": ["api", "records"] }
+          }
+        },
+        {
+          "name": "Create Record - Operator 1 (Ameerpet Allowed)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{operator1Token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recordName\": \"Ameerpet escalator check\",\n  \"stationCode\": \"AMEERPET\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/records", "host": ["{{baseUrl}}"], "path": ["api", "records"] }
+          }
+        },
+        {
+          "name": "Create Record - Operator 1 for Miyapur (Forbidden 403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{operator1Token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recordName\": \"Miyapur illegal creation attempt\",\n  \"stationCode\": \"MIYAPUR\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/records", "host": ["{{baseUrl}}"], "path": ["api", "records"] }
+          }
+        },
+        {
+          "name": "Create Record - Validation Failure (Bad Request 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recordName\": \"\",\n  \"stationCode\": \"\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/records", "host": ["{{baseUrl}}"], "path": ["api", "records"] }
+          }
+        },
+        {
+          "name": "Update Record - Same Station (200 OK)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{operator1Token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recordName\": \"Ameerpet platform inspection - Updated\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/records/1", "host": ["{{baseUrl}}"], "path": ["api", "records", "1"] }
+          }
+        },
+        {
+          "name": "Update Record - Cross Station (Forbidden 403)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{operator1Token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recordName\": \"Illegal Update on Miyapur Record\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/records/2", "host": ["{{baseUrl}}"], "path": ["api", "records", "2"] }
+          }
+        },
+        {
+          "name": "Delete Record - Cross Station (Forbidden 403)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{operator1Token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/records/2", "host": ["{{baseUrl}}"], "path": ["api", "records", "2"] }
+          }
+        },
+        {
+          "name": "Delete Record - Nonexistent Record (Not Found 404)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/records/99999", "host": ["{{baseUrl}}"], "path": ["api", "records", "99999"] }
+          }
+        }
+      ]
+    }
+  ]
+}
