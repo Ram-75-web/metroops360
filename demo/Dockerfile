@@ -1,19 +1,25 @@
-# Multi-stage Dockerfile for MetroOps360 Spring Boot Backend
-FROM eclipse-temurin:21-jdk-alpine AS builder
+
+# Build stage
+FROM maven:3.9.9-eclipse-temurin-21 AS build
+
 WORKDIR /app
 
-COPY .mvn/ .mvn
+COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
-RUN ./mvnw dependency:go-offline -B || true
+
+RUN chmod +x mvnw
 
 COPY src ./src
-RUN ./mvnw clean package -DskipTests
+
+RUN ./mvnw -B clean package -DskipTests
 
 # Runtime stage
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:21-jre
+
 WORKDIR /app
-COPY --from=builder /app/target/*.jar app.jar
+
+COPY --from=build /app/target/demo-0.0.1-SNAPSHOT.jar app.jar
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8080} -jar app.jar"]
