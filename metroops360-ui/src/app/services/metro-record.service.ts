@@ -7,14 +7,14 @@ import {
   UpdateRecordRequest,
   PagedResponse
 } from '../models/metro-record.model';
+import { API_BASE_URL } from '../config/api.config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class MetroRecordService {
   private readonly http = inject(HttpClient);
-  private readonly API_URL = 'http://localhost:8080/api/records';
-
+  private readonly API_URL = `${API_BASE_URL}/records`;
   getRecords(
     recordName?: string,
     stationCode?: string,
